@@ -1,0 +1,35 @@
+.teacher-dashboard { background: #f4f6fa; color: #24334b; }
+.overview-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px; }
+.overview-heading h1 { font-family:inherit; font-size:1.5rem; letter-spacing:-.035em; line-height:1.3; margin:0; }
+.overview-heading p { color:#738096; font-size:.82rem; margin:6px 0 0; }
+.overview-date { background:white; border:1px solid #e3e8ef; border-radius:6px; color:#68758b; padding:8px 12px; font-size:.75rem; white-space:nowrap; }
+.overview-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+.overview-metric { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:18px; background:white; border:1px solid #e5e9f1; border-radius:8px; }
+.overview-metric p { font-size:.74rem; color:#718096; margin:0 0 9px; }
+.overview-metric strong { font-size:1.8rem; font-weight:600; line-height:1; font-variant-numeric:tabular-nums; }
+.overview-icon { width:42px; height:42px; display:grid; place-items:center; border-radius:10px; flex:none; }
+.overview-icon.indigo { background:#eeedfb; color:#5451bb; }.overview-icon.teal { background:#e5f5f0;color:#218d80; }.overview-icon.blue { background:#eaf2fc;color:#4f86bf; }.overview-icon.amber { background:#fcf3e1;color:#ad7b22; }
+.overview-charts { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:18px; margin-bottom:18px; }
+.overview-panel { background:white; border:1px solid #e5e9f1; border-radius:8px; overflow:hidden; min-width:0; }
+.overview-panel > header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:16px 18px; border-bottom:1px solid #eef1f6; }
+.overview-panel h2 { font-size:.88rem; font-weight:600; margin:0; display:flex; align-items:center; gap:8px; }
+.overview-panel > header > span { font-size:.72rem; color:#8390a2; }
+.course-distribution { display:flex; align-items:center; gap:24px; padding:26px 22px; min-height:235px; }
+.course-ring { width:160px; height:160px; flex:none; border-radius:50%; display:grid; place-items:center; }
+.course-ring > div { width:118px;height:118px;background:white;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center; }
+.course-ring strong { font-size:1.9rem; font-weight:600; }.course-ring span { font-size:.7rem;color:#8390a2; }
+.course-legend { list-style:none;padding:0;margin:0; flex:1; min-width:0; max-height:200px; overflow-y:auto; }
+.course-legend li { display:flex;align-items:center;gap:9px;font-size:.75rem;padding:8px 0; }
+.course-legend i { width:8px;height:8px;border-radius:2px;flex:none; }.course-legend span { flex:1;overflow-wrap:anywhere; }.course-legend strong { font-weight:600; }
+.upload-summary { display:flex;align-items:center;gap:8px;padding:15px 20px 0;flex-wrap:wrap; }.upload-summary strong { font-size:1.4rem; }.upload-summary span { font-size:.7rem; color:#8390a2; }.upload-summary i { width:8px;height:8px;background:#219b92;margin-left:auto;border-radius:2px; }
+.upload-chart { display:flex;align-items:stretch;gap:18px;height:185px;margin:20px 22px 18px; background:repeating-linear-gradient(to top,transparent 0,transparent 39px,#eef2f6 39px,#eef2f6 40px); }
+.upload-column { flex:1; min-width:0; display:flex;flex-direction:column;align-items:center;gap:7px; }.upload-track { flex:1; width:100%;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:5px; }.upload-track > div { width:min(36px,75%);background:#219b92;border-radius:4px 4px 0 0; min-height:1px; }.upload-track > span { font-size:.68rem;color:#69798e; }.upload-column small { font-size:.68rem;color:#8390a2;background:white;width:100%;text-align:center; }
+.overview-bottom { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-bottom:18px; }
+.overview-document { display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 18px;border-bottom:1px solid #f0f2f7; }
+.overview-document:hover { background:#f7f8fd; }.overview-document > span:not(.overview-file-icon) { flex:1;min-width:0; }.overview-document strong { display:block;font-size:.77rem;font-weight:500;overflow-wrap:anywhere; }.overview-document small { display:block;color:#8390a2;font-size:.69rem;margin-top:4px; }.overview-document time { font-size:.65rem;color:#8390a2;max-width:90px; }.overview-document > svg { flex:none;color:#8390a2; }
+.overview-file-icon { display:grid;place-items:center;width:34px;height:38px;color:#6966bb;background:#f1f0fa;border-radius:5px;flex:none; }
+.overview-class-list { max-height:350px; overflow-y:auto; }.overview-class { display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #f0f2f7; }.overview-class > div { flex:1; min-width:0; }.overview-class strong { display:block;font-size:.75rem;font-weight:500; }.overview-class small { display:block;font-size:.66rem;color:#8390a2;margin-top:4px; }.overview-class-icon { color:#619f96;display:grid;place-items:center;flex:none; }.class-share-count,.class-share-empty { padding:5px 7px;border-radius:4px;font-size:.63rem;white-space:nowrap;margin-left:4px; }.class-share-count { color:#248779;background:#e8f5f0; }.class-share-empty { color:#8995a8;background:#f3f5f8; }
+.overview-empty { padding:26px 18px;color:#8390a2;font-size:.78rem;line-height:1.7; }.overview-expiring .overview-empty { padding:18px; }
+@media(min-width:1600px) { .course-distribution { gap:35px; }.course-ring { width:180px;height:180px; }.course-ring > div { width:135px;height:135px; } }
+@media(max-width:1100px) { .overview-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.overview-charts,.overview-bottom { grid-template-columns:minmax(0,1fr); }.course-distribution { justify-content:center; }.course-legend { max-width:420px; } }
+@media(max-width:650px) { .overview-heading { align-items:flex-start; }.overview-heading h1 { font-size:1.2rem; }.overview-date { display:none; }.overview-metric { padding:13px; }.overview-metric strong { font-size:1.5rem; }.overview-icon { width:32px;height:32px; }.overview-metric p { font-size:.67rem; }.course-distribution { gap:18px;padding:20px 14px; }.course-ring { width:125px;height:125px; }.course-ring > div { width:92px;height:92px; }.overview-class { flex-wrap:wrap; }.overview-class > div { flex-basis:50%; }.overview-document { padding:12px;gap:8px; } }
