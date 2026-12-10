@@ -2,6 +2,7 @@
 import { accepted, api, dateTime, type FileItem, type Version } from './api'
 import { ErrorNotice, VersionLinks } from './ui'
 import { useRemote } from './remote'
+import { uploadConfig } from './config'
 
 type Task = (action: () => Promise<void>) => Promise<void>
 export type FileMode = 'edit' | 'replace' | 'history' | 'trash'
@@ -18,7 +19,8 @@ export function FileAction({ file, mode, path, busy, run, updated, back }: {
         await api(path, 'PUT', { title: form.get('title'), position: Number(form.get('position')) })
         updated('Đã cập nhật mục tệp.')
       } else if (mode === 'replace') {
-        if (Number((form.get('upload') as File)?.size) > 25 * 1024 * 1024) throw new Error('Mỗi tệp tối đa 25 MB.')
+        if (Number((form.get('upload') as File)?.size) > uploadConfig.maxFileSizeBytes)
+          throw new Error(`Mỗi tệp tối đa ${uploadConfig.maxFileSizeMb} MB.`)
         await api(path + '/versions', 'POST', form)
         updated('Đã tải lên phiên bản mới.')
       } else {
@@ -43,11 +45,11 @@ export function FileAction({ file, mode, path, busy, run, updated, back }: {
       <button className="secondary mt-3" onClick={back}>Quay lại</button>
     </> : <form className="stack" onSubmit={submit}>
       {mode === 'edit' ? <div className="form-grid">
-        <label>Tên mục tệp<input name="title" defaultValue={file.TenMucTep} required maxLength={200} /></label>
+        <label>Tên mục tệp<input name="title" defaultValue={file.TenMucTep} required maxLength={uploadConfig.maxMaterialTitleChars} /></label>
         <label>Thứ tự hiển thị<input name="position" type="number" defaultValue={file.ThuTuHienThi} required min={1} max={2147483647} /></label>
       </div> : mode === 'replace' ? <>
         <label>Tệp mới<input name="upload" required type="file" accept={accepted} /></label>
-        <label>Ghi chú thay đổi<textarea name="note" maxLength={500} rows={2} /></label>
+        <label>Ghi chú thay đổi<textarea name="note" maxLength={uploadConfig.maxFileNoteChars} rows={2} /></label>
       </> : <p>Mục tệp sẽ được ẩn khỏi bộ tài liệu. Bạn có thể khôi phục trong thời hạn của thùng rác.</p>}
       <div className="actions"><button className="secondary" disabled={busy} type="button" onClick={back}>Hủy</button>
         <button className={mode === 'trash' ? 'danger' : 'primary'} disabled={busy}>

@@ -1,10 +1,11 @@
-import { ChevronRight, Download, Ellipsis, ExternalLink, FileImage, FileText, Pencil, Presentation, Share2, Trash2, Upload } from 'lucide-react'
+import { ChevronRight, Download, Ellipsis, Eye, FileImage, FileText, Pencil, Presentation, Share2, Trash2, Upload } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { accepted, api, date, errorText, kinds, type FileItem, type MaterialDetail, type Share, type Topic } from './api'
 import { FileAction, type FileMode } from './file-action'
 import { SharesDialog } from './shares'
-import { Dialog, ErrorNotice } from './ui'
+import { Dialog, ErrorNotice, PreviewLink } from './ui'
 import { useRemote } from './remote'
+import { uploadConfig } from './config'
 
 const PAGE_SIZE = 6
 type Draft = { topic: string; title: string; kind: number; description: string }
@@ -28,13 +29,11 @@ function FileCard({ file, editable, openAction }: {
         {canOpen && isImage && preview && <img src={versionPath + '?preview=true'} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true }} />}
       </span>
       <div className="library-file-info">
-        {canOpen ? <a href={preview ? versionPath + '?preview=true' : versionPath}
-          target={preview ? '_blank' : undefined} rel={preview ? 'noreferrer' : undefined}
-          download={preview ? undefined : true} title={name}>
-          {name}{preview ? <ExternalLink size={13} /> : <Download size={13} />}
-        </a> : <strong title={name}>{name}</strong>}
+        {canOpen ? preview ? <PreviewLink href={versionPath + '?preview=true'} title={name}>
+          {name}<Eye size={13} />
+        </PreviewLink> : <a href={versionPath} download title={name}>{name}<Download size={13} /></a>
+          : <strong title={name}>{name}</strong>}
         <small>{file.SoPhienBan ? [type, 'Bản ' + file.SoPhienBan].filter(Boolean).join(' · ') : 'Chưa có bản hiện hành'}</small>
-        {file.PhienBanTepID && !file.TepCoSan && <small className="file-missing">Tệp chưa có trong kho lưu trữ</small>}
       </div>
     </div>
     {editable && <div className="library-file-actions">
@@ -75,10 +74,11 @@ export function MaterialPage({ id, scopeLabel, close, changed, canHardDelete = f
   const dirty = !!draft && !!original && (draft.title !== original.title || draft.topic !== original.topic ||
     draft.kind !== original.kind || draft.description !== original.description)
   const activeShares = shares.data?.filter(share => share.DangChiaSe) ?? []
-  const lastPage = Math.max(1, Math.ceil((item?.files.length ?? 0) / PAGE_SIZE))
+  const visibleFiles = item?.files.filter(file => file.TepCoSan || !file.PhienBanTepID) ?? []
+  const lastPage = Math.max(1, Math.ceil(visibleFiles.length / PAGE_SIZE))
   const currentPage = Math.min(page, lastPage)
   const offset = (currentPage - 1) * PAGE_SIZE
-  const files = item?.files.slice(offset, offset + PAGE_SIZE) ?? []
+  const files = visibleFiles.slice(offset, offset + PAGE_SIZE)
 
   async function run(action: () => Promise<void>) {
     if (busy) return
@@ -117,8 +117,8 @@ export function MaterialPage({ id, scopeLabel, close, changed, canHardDelete = f
     const form = new FormData(event.currentTarget)
     const chosen = form.getAll('files') as File[]
     void run(async () => {
-      if (chosen.length > 10) throw new Error('Chọn tối đa 10 tệp mỗi lần.')
-      if (chosen.some(file => file.size > 25 * 1024 * 1024)) throw new Error('Mỗi tệp tối đa 25 MB.')
+      if (chosen.length > uploadConfig.maxFilesPerUpload) throw new Error(`Chọn tối đa ${uploadConfig.maxFilesPerUpload} tệp mỗi lần.`)
+      if (chosen.some(file => file.size > uploadConfig.maxFileSizeBytes)) throw new Error(`Mỗi tệp tối đa ${uploadConfig.maxFileSizeMb} MB.`)
       await api(path + '/files', 'POST', form)
       showModal(null); updated('Đã tải tệp lên.')
     })
@@ -141,7 +141,7 @@ export function MaterialPage({ id, scopeLabel, close, changed, canHardDelete = f
       <div className="material-header">
         <div className="material-name">
           {editing === 'title' ?
-            <input aria-label="Tiêu đề tài liệu" value={value.title} required maxLength={200} autoFocus
+            <input aria-label="Tiêu đề tài liệu" value={value.title} required maxLength={uploadConfig.maxMaterialTitleChars} autoFocus
               onChange={event => change('title', event.target.value)} /> : <h1>{value.title}</h1>}
           {editing !== 'title' && editButton('title', 'tiêu đề')}
         </div>
@@ -170,7 +170,7 @@ export function MaterialPage({ id, scopeLabel, close, changed, canHardDelete = f
                 {editing !== 'kind' && editButton('kind', 'loại tài liệu')}
               </dd></div>
               <div><dt>Mô tả</dt><dd>
-                {editing === 'description' ? <textarea aria-label="Mô tả" rows={3} maxLength={10000} autoFocus value={value.description}
+                {editing === 'description' ? <textarea aria-label="Mô tả" rows={3} maxLength={uploadConfig.maxDescriptionChars} autoFocus value={value.description}
                   onChange={event => change('description', event.target.value)} /> : <span>{value.description || 'Chưa có mô tả'}</span>}
                 {editing !== 'description' && editButton('description', 'mô tả')}
               </dd></div>
@@ -189,7 +189,7 @@ export function MaterialPage({ id, scopeLabel, close, changed, canHardDelete = f
         <section className="material-files" aria-label="Tệp trong bộ">
           <div className="material-files-head">
             <h2>Tệp trong bộ</h2>
-            <div><span>{item.files.length} tệp</span>
+            <div><span>{visibleFiles.length} tệp</span>
               {own && <button type="button" className="primary" onClick={() => showModal({ kind: 'upload' })}><Upload size={17} /> Upload tệp</button>}
             </div>
           </div>
@@ -198,7 +198,7 @@ export function MaterialPage({ id, scopeLabel, close, changed, canHardDelete = f
               openAction={(file, mode) => showModal({ kind: 'file', file, mode })} />)}
           </div> : <div className="empty"><FileText size={28} /><p>Bộ tài liệu chưa có tệp.</p></div>}
           {!!files.length && <div className="file-pagination">
-            <span>Hiển thị {offset + 1}–{offset + files.length} trong {item.files.length} tệp</span>
+            <span>Hiển thị {offset + 1}–{offset + files.length} trong {visibleFiles.length} tệp</span>
             <div>{currentPage > 1 && <button type="button" className="small-button" onClick={() => setPage(currentPage - 1)}>Trang trước</button>}
               {currentPage < lastPage && <button type="button" className="small-button" onClick={() => setPage(currentPage + 1)}>Trang sau</button>}</div>
           </div>}
@@ -219,7 +219,7 @@ export function MaterialPage({ id, scopeLabel, close, changed, canHardDelete = f
         <ErrorNotice message={error} />
         <label className="library-upload"><Upload size={30} /> Chọn tệp từ máy
           <input name="files" type="file" multiple required accept={accepted} onChange={event => setChosenCount(event.target.files?.length ?? 0)} />
-          <small>Tối đa 10 tệp, mỗi tệp tối đa 25 MB.</small>
+          <small>Tối đa {uploadConfig.maxFilesPerUpload} tệp, mỗi tệp tối đa {uploadConfig.maxFileSizeMb} MB.</small>
         </label>
         <div className="actions"><button type="button" className="secondary" disabled={busy} onClick={() => showModal(null)}>Hủy</button>
           <button className="primary" disabled={busy || !chosenCount}>{busy ? 'Đang tải…' : chosenCount ? 'Tải ' + chosenCount + ' tệp lên' : 'Tải tệp lên'}</button></div>

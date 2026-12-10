@@ -33,6 +33,7 @@ MESSAGES = {
     51024: (403, "Học phần phải thuộc bộ môn của bạn."),
     51025: (409, "Tên chủ đề đã có trong học phần."),
     51026: (422, "Nhập tên chủ đề."),
+    51027: (403, "Bạn chưa tham gia lớp học phần nào của môn học này."),
     51201: (403, "Tài khoản chưa được cấp quyền hoặc đã bị khóa."),
     51202: (422, "Kiểm tra dữ liệu đã nhập."),
     51203: (409, "Trạng thái lớp đã thay đổi hoặc thao tác này không còn hợp lệ."),

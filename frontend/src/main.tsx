@@ -13,11 +13,11 @@ import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "@fontsource/newsreader/500.css";
 import "./style.css";
-import { ApiError, api, errorText, type Profile } from "./api";
-import { Workspace } from "./workspace";
-import { StudentWorkspace } from "./student-workspace";
-import { ManagementWorkspace } from "./management";
-import { Brand, ErrorNotice } from "./ui";
+import { ApiError, api, errorText, type Profile } from "./shared/api";
+import { Workspace } from "./teacher/workspace";
+import { StudentWorkspace } from "./student/student-workspace";
+import { ManagementWorkspace } from "./admin/management";
+import { Brand, ErrorNotice } from "./shared/ui";
 
 function Login({
   enter,

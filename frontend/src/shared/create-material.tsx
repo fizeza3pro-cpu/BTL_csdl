@@ -3,10 +3,9 @@ import { useRef, useState, type FormEvent } from 'react'
 import { accepted, api, datetimeInput, errorText, kinds, type Course, type EligibleClass, type Topic } from './api'
 import { useRemote } from './remote'
 import { ErrorNotice } from './ui'
+import { uploadConfig } from './config'
 import './create-material.css'
 
-const MAX_FILES = 10
-const MAX_BYTES = 25 * 1024 * 1024
 const extensions = new Set(accepted.split(','))
 const localDate = (date: Date) => datetimeInput(date).slice(0, 10)
 const fileKey = (file: File) => JSON.stringify([file.name, file.size, file.lastModified])
@@ -63,18 +62,18 @@ export function CreateMaterial({ initials, initialCourse, initialTopic, cancel, 
     const files = new Map(attachments.map(file => [fileKey(file), file]))
     for (const file of incoming) {
       const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
-      if (!extensions.has(extension) || file.name.length > 255) {
+      if (!extensions.has(extension) || file.name.length > uploadConfig.maxFilenameChars) {
         setError('Định dạng hoặc tên tệp không hợp lệ: ' + file.name)
         return
       }
-      if (!file.size || file.size > MAX_BYTES) {
-        setError('Mỗi tệp phải có nội dung và không vượt quá 25 MB.')
+      if (!file.size || file.size > uploadConfig.maxFileSizeBytes) {
+        setError(`Mỗi tệp phải có nội dung và không vượt quá ${uploadConfig.maxFileSizeMb} MB.`)
         return
       }
       files.set(fileKey(file), file)
     }
-    if (files.size > MAX_FILES) {
-      setError('Bạn có thể đính kèm tối đa 10 tệp.')
+    if (files.size > uploadConfig.maxFilesPerUpload) {
+      setError(`Bạn có thể đính kèm tối đa ${uploadConfig.maxFilesPerUpload} tệp.`)
       return
     }
     setAttachments([...files.values()])
@@ -176,7 +175,7 @@ export function CreateMaterial({ initials, initialCourse, initialTopic, cancel, 
               <section className="create-info" aria-labelledby="material-info">
                 <h2 id="material-info">Thông tin tài liệu</h2>
                 <div className="create-identity-row">
-                  <label>Tên bộ tài liệu<input name="title" required maxLength={200} placeholder="Ví dụ: Chuẩn hóa dữ liệu" /></label>
+                  <label>Tên bộ tài liệu<input name="title" required maxLength={uploadConfig.maxMaterialTitleChars} placeholder="Ví dụ: Chuẩn hóa dữ liệu" /></label>
                   <label>Học phần
                     <select required value={course?.MaHocPhan ?? ''} onChange={event => changeCourse(event.target.value)}>
                       <option value="">{courses.loading ? 'Đang tải học phần…' : 'Chọn học phần thuộc bộ môn'}</option>
@@ -202,13 +201,13 @@ export function CreateMaterial({ initials, initialCourse, initialTopic, cancel, 
                   </label>
                 </div>
                 {newTopic ? <div className="create-topic-add">
-                  <label>Tên chủ đề<input value={topicName} maxLength={150} onChange={event => setTopicName(event.target.value)}
+                  <label>Tên chủ đề<input value={topicName} maxLength={uploadConfig.maxTopicTitleChars} onChange={event => setTopicName(event.target.value)}
                     onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void addTopic() } }} /></label>
                   <button className="create-button" type="button" disabled={!topicName.trim()} onClick={addTopic}>Thêm chủ đề</button>
                 </div> : null}
                 <details className="create-description">
                   <summary>Mô tả (không bắt buộc)</summary>
-                  <textarea aria-label="Mô tả" name="description" maxLength={10000} rows={3} />
+                  <textarea aria-label="Mô tả" name="description" maxLength={uploadConfig.maxDescriptionChars} rows={3} />
                 </details>
               </section>
 
@@ -223,7 +222,7 @@ export function CreateMaterial({ initials, initialCourse, initialTopic, cancel, 
                   <input ref={input} type="file" multiple accept={accepted} aria-label="Tệp đính kèm" hidden
                     onChange={event => { addFiles(Array.from(event.target.files ?? [])); event.target.value = '' }} />
                   <button className="create-button" type="button" onClick={() => input.current?.click()}>Chọn tệp từ máy</button>
-                  <small>Tối đa 10 tệp, 25 MB mỗi tệp.</small>
+                  <small>Tối đa {uploadConfig.maxFilesPerUpload} tệp, {uploadConfig.maxFileSizeMb} MB mỗi tệp.</small>
                 </div>
                 {attachments.length ? <ul className="create-file-list">
                   {attachments.map(file => <li key={fileKey(file)}>

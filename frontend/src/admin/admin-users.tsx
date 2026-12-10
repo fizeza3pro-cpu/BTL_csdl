@@ -1,8 +1,8 @@
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { api, type AccountUpdate, type Profile } from './api'
-import { useRemote } from './remote'
-import { Dialog, ErrorNotice } from './ui'
+import { api, type AccountUpdate, type Profile } from '../shared/api'
+import { useRemote } from '../shared/remote'
+import { Dialog, ErrorNotice } from '../shared/ui'
 
 export type Account = {
   NguoiDungID: string
@@ -64,6 +64,26 @@ const statuses: Record<string, string> = {
 }
 
 const val = (form: FormData, name: string) => String(form.get(name) ?? '')
+const PAGE_SIZE = 10
+
+function AccountPagination({ page, total, onChange }: { page: number; total: number; onChange: (page: number) => void }) {
+  if (!total) return null
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const current = Math.min(page, pages)
+  return <div className="management-pagination">
+    <span>Hiển thị {(current - 1) * PAGE_SIZE + 1}–{Math.min(current * PAGE_SIZE, total)} trong {total} tài khoản</span>
+    <div>
+      <button className="small-button" disabled={current <= 1} onClick={() => onChange(current - 1)}>Trước</button>
+      <span>Trang {current} / {pages}</span>
+      <button className="small-button" disabled={current >= pages} onClick={() => onChange(current + 1)}>Sau</button>
+    </div>
+  </div>
+}
+const accountPageItems = (items: Account[], page: number) => {
+  const lastPage = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  const first = (Math.min(page, lastPage) - 1) * PAGE_SIZE
+  return items.slice(first, first + PAGE_SIZE)
+}
 
 function inferRole(account: Account): 'student' | 'teacher' | 'training' | 'admin' {
   const raw = (account.VaiTro ?? account.TenVaiTro).trim().toLocaleLowerCase('vi')
@@ -77,6 +97,7 @@ export function UsersPanel({ profile, actions }: { profile: Profile; actions: Ma
   const data = useRemote<{ accounts: Account[]; departments: Department[]; cohorts: Cohort[] }>('/admin/accounts', actions.revision)
   const [query, setQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
+  const [accountPage, setAccountPage] = useState(1)
   const [creating, setCreating] = useState(false)
   const [createRole, setCreateRole] = useState<'student' | 'teacher' | 'training' | 'admin'>('student')
   const [editing, setEditing] = useState<Account | null>(null)
@@ -165,14 +186,14 @@ export function UsersPanel({ profile, actions }: { profile: Profile; actions: Ma
               aria-label="Tìm tài khoản"
               placeholder="Tên, tài khoản hoặc mã GV/HV"
               value={query}
-              onChange={event => setQuery(event.target.value)}
+              onChange={event => { setQuery(event.target.value); setAccountPage(1) }}
             />
           </label>
           <select
             className="management-role-filter"
             aria-label="Lọc theo vai trò"
             value={roleFilter}
-            onChange={event => setRoleFilter(event.target.value)}
+            onChange={event => { setRoleFilter(event.target.value); setAccountPage(1) }}
           >
             <option value="">Tất cả vai trò</option>
             {roleOptions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -182,7 +203,7 @@ export function UsersPanel({ profile, actions }: { profile: Profile; actions: Ma
 
       {data.loading && !data.data && <p className="management-empty" role="status">Đang tải tài khoản…</p>}
       {accountList?.length === 0 && <p className="management-empty">Chưa tìm thấy tài khoản phù hợp.</p>}
-      {accountList?.map(item => {
+      {accountList && accountPageItems(accountList, accountPage).map(item => {
         const isSelf = item.NguoiDungID === profile.NguoiDungID
         const locked = item.TrangThaiTaiKhoan !== 'KHOA'
         return <div className="management-row" key={item.NguoiDungID}>
@@ -229,6 +250,7 @@ export function UsersPanel({ profile, actions }: { profile: Profile; actions: Ma
           </div>
         </div>
       })}
+      {accountList && <AccountPagination page={accountPage} total={accountList.length} onChange={setAccountPage} />}
     </section>
 
     {creating && <Dialog title="Thêm tài khoản" className="library-dialog management-dialog" close={() => { if (!actions.busy) setCreating(false) }}>

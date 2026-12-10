@@ -45,10 +45,33 @@ button.student-row:hover, .student-class:hover:not(:disabled) { background: var(
 .student-profile dt { color: var(--muted); }
 .student-profile dd { overflow-wrap: anywhere; }
 .student-logout { margin-top: .85rem; }
+.student-material-layout { display: grid; grid-template-columns: minmax(14rem, .72fr) minmax(0, 1.5fr); gap: .85rem; align-items: start; margin-top: .95rem; }
+.student-material-layout > .student-panel { margin-top: 0; min-width: 0; }
+.student-material-info dl { display: grid; grid-template-columns: minmax(5.8rem, auto) minmax(0, 1fr); gap: .55rem .85rem; padding: .8rem; border-top: 1px solid var(--line); font-size: .82rem; }
+.student-material-info dt { color: var(--muted); }
+.student-material-info dd { min-width: 0; overflow-wrap: anywhere; }
+.student-material-info .student-description { margin: 0; padding: 0 .8rem .8rem; font-size: .82rem; }
+.student-material-info .student-description strong { color: var(--ink); }
+.student-material-info .student-description p { margin: .3rem 0 0; }
+.student-files-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .55rem; padding: .7rem .8rem; }
+.student-files-head h2 { padding: 0; }
+.student-files-head > div:first-child > span { display: block; color: var(--muted); font-size: .76rem; }
+.student-bulk-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .55rem; }
+.student-bulk-actions small, .student-selection-hint { color: var(--muted); font-size: .76rem; }
+.student-selection-hint { margin: 0; padding: 0 .8rem .55rem; }
+.student-file-row { grid-template-columns: auto minmax(0, 1fr) auto; touch-action: pan-y; }
+.student-file-row.is-selecting { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+.student-file-check { display: grid; place-items: center; min-width: 20px; }
+.student-file-check input { width: 17px; height: 17px; accent-color: var(--blue); }
 @media (max-width: 650px) {
   .student-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .student-metrics > div:last-child { grid-column: 1 / -1; }
+  .student-material-layout { grid-template-columns: minmax(0, 1fr); }
+  .student-files-head { align-items: flex-start; }
+  .student-bulk-actions { justify-content: flex-start; }
   .student-file-row { grid-template-columns: auto minmax(0, 1fr); }
+  .student-file-row.is-selecting { grid-template-columns: auto auto minmax(0, 1fr); }
   .student-file-actions { grid-column: 2; }
+  .student-file-row.is-selecting .student-file-actions { grid-column: 2 / -1; }
   .student-search .primary { padding-inline: .5rem; font-size: .77rem; }
 }

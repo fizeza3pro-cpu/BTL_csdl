@@ -33,6 +33,18 @@ Cán bộ đào tạo có thể nhập danh sách lớp bằng CSV UTF-8 một c
 
 Chép `.env.example` thành `.env` nếu cần thay tên instance, tên database hoặc cấu hình đăng nhập SQL. Với SQL Authentication, điền `SQL_USERNAME` và `SQL_PASSWORD` trong file `.env` cục bộ. Mặc định ứng dụng dùng `lpc:localhost`, tương ứng Shared Memory trên máy Windows. Dùng `SQL_TRUST_CERTIFICATE=no` khi đã cấu hình chứng chỉ tin cậy.
 
+## Hỏi đáp tài liệu bằng RAG
+
+Chatbot học viên dùng Gemini Embedding để lập chỉ mục PDF và Gemini 3.5 Flash-Lite để trả lời. Trước khi bật tính năng:
+
+1. Cài thư viện backend theo `backend/requirements.txt`.
+2. Chạy `sql/rag_document_chunks.sql` trên database `QLTaiLieuHocPhan` bằng SSMS.
+3. Thêm `GEMINI_API_KEY` lấy từ Google AI Studio vào `.env` cục bộ; không commit file `.env`.
+4. Lập chỉ mục các PDF hiện có bằng `.venv/Scripts/python.exe -m backend.scripts.reindex_documents`.
+5. Khởi động lại backend. PDF mới upload hoặc đổi phiên bản sẽ được lập chỉ mục bằng tác vụ nền.
+
+Chatbot chỉ tìm trong tài liệu hiện hành đang được chia sẻ còn hạn cho các lớp học viên tham gia. Lần đầu chỉ hỗ trợ PDF; tài liệu khác không được đưa vào chỉ mục.
+
 ## Tệp và phân quyền
 
 - Kho tệp mặc định là `.runtime/files`. Có thể trỏ `FILE_ROOT` đến kho hiện có. Các đường dẫn tương đối ở cột `KhoaLuuTru` phải khớp với nội dung trong thư mục này thì các bản cũ mới xem hoặc tải được.

@@ -78,7 +78,7 @@ export const kinds = ['Slide bài giảng', 'Tài liệu ôn tập', 'Bộ câu 
 export const date = (value: string) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(value))
 export const dateTime = (value: string) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
 export const errorText = (error: unknown) => error instanceof Error ? error.message : 'Đã có lỗi. Hãy thử lại.'
-export const accepted = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.zip'
+export { acceptedUploadTypes as accepted } from './config'
 
 export function datetimeInput(value: Date) {
   const local = new Date(value.getTime() - value.getTimezoneOffset() * 60000)

@@ -1,7 +1,7 @@
 import { ArrowUpRight, BookOpen, Clock, FileText, Files, Search } from 'lucide-react'
-import { dateTime } from './api'
-import { ErrorNotice } from './ui'
-import './dashboard.css'
+import { dateTime } from '../shared/api'
+import { ErrorNotice } from '../shared/ui'
+import '../shared/dashboard.css'
 import './student-dashboard.css'
 
 type Shared = { TaiLieuID: string; TenBoTaiLieu: string; LopHPID: string; MaLopHP: string; TenHocPhan: string; ChiaSeLuc: string; HetHanLuc: string }

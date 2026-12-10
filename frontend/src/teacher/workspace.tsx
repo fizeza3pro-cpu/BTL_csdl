@@ -1,12 +1,13 @@
 import { LogOut, Trash2, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, errorText, type Profile, type TeacherProfile } from './api'
-import { LibraryView, type LibraryPage } from './library-view'
-import { Brand, ErrorNotice } from './ui'
-import { useRemote } from './remote'
-import './library.css'
+import { api, errorText, type Profile, type TeacherProfile } from '../shared/api'
+import { LibraryView, type LibraryPage, type LibraryScope } from '../shared/library-view'
+import { Brand, ErrorNotice } from '../shared/ui'
+import { useRemote } from '../shared/remote'
+import { ChatWorkspace } from '../shared/student-chat'
+import '../shared/library.css'
 
-type Page = LibraryPage | 'profile'
+type Page = LibraryPage | 'profile' | 'chat'
 
 function TeacherDetails({ teacher, initials }: { teacher: TeacherProfile; initials: string }) {
   const fields = [
@@ -24,11 +25,11 @@ function TeacherDetails({ teacher, initials }: { teacher: TeacherProfile; initia
 
 export function Workspace({ profile, exit }: { profile: Profile; exit: () => void }) {
   const [page, setPage] = useState<Page>('dashboard')
+  const [scope, setScope] = useState<LibraryScope>('department')
   const [accountOpen, setAccountOpen] = useState(false)
   const [actionError, setActionError] = useState('')
   const initials = profile.HoTen.trim().split(/\s+/).slice(-2).map(name => name[0]).join('')
   const teacher = useRemote<TeacherProfile>('/profile')
-
   useEffect(() => {
     if (teacher.unauthorized) exit()
   }, [exit, teacher.unauthorized])
@@ -50,10 +51,17 @@ export function Workspace({ profile, exit }: { profile: Profile; exit: () => voi
   }
 
   return <div className="library-frame">
-    <header className="library-header">
-      <button type="button" className="library-brand" aria-label="Về kho tài liệu" onClick={() => navigate('library')}><Brand /></button>
-      {teacher.data?.TenBoMon && <span className="library-header-unit">{teacher.data.TenBoMon}</span>}
-      <div className="library-account" onKeyDown={event => { if (event.key === 'Escape') setAccountOpen(false) }}>
+    <LibraryView
+      profile={profile}
+      exit={exit}
+      page={page === 'profile' || page === 'chat' ? 'library' : page}
+      onPageChange={next => navigate(next)}
+      scope={scope}
+      onScopeChange={setScope}
+      chatActive={page === 'chat'}
+      onChatClick={() => navigate(page === 'chat' ? 'library' : 'chat')}
+      sidebarHeader={<button type="button" className="sidebar-brand-button" aria-label="Về kho tài liệu" onClick={() => navigate('library')}><Brand /></button>}
+      sidebarFooter={<div className="sidebar-account-area" onKeyDown={event => { if (event.key === 'Escape') setAccountOpen(false) }}>
         <button type="button" className="avatar" aria-label="Tài khoản giảng viên" aria-expanded={accountOpen}
           title={profile.HoTen} onClick={() => setAccountOpen(open => !open)}>{initials || 'GV'}</button>
         {accountOpen && <div className="account-menu">
@@ -62,15 +70,8 @@ export function Workspace({ profile, exit }: { profile: Profile; exit: () => voi
           <button type="button" onClick={() => navigate('trash')}><Trash2 size={17} /> Thùng rác</button>
           <button type="button" onClick={logout}><LogOut size={17} /> Đăng xuất</button>
         </div>}
-      </div>
-    </header>
-
-    <LibraryView
-      profile={profile}
-      exit={exit}
-      page={page === 'profile' ? 'library' : page}
-      onPageChange={next => navigate(next)}
-      customPage={page === 'profile' ? (
+      </div>}
+      customPage={page === 'chat' ? <ChatWorkspace /> : page === 'profile' ? (
         <main className="library-content library-aux">
           <button className="breadcrumb-link" onClick={() => navigate('library')}>Kho tài liệu</button>
           <h1>Hồ sơ giảng viên</h1>
