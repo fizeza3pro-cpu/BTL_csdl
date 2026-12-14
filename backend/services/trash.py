@@ -1,5 +1,5 @@
 from ..db import call, rows
-from .rag_ingestion import index_material
+from .rag_ingestion import queue_index_material
 from .storage import purge_storage
 
 
@@ -13,7 +13,7 @@ def trash_material(user: str, material: str):
 
 def restore_material(user: str, material: str, background_tasks):
     call("usp_TaiLieu_KhoiPhuc", user, material)
-    background_tasks.add_task(index_material, material)
+    queue_index_material(user, material, background_tasks)
 
 
 def permanently_delete_material(user: str, material: str):
@@ -30,4 +30,4 @@ def permanently_delete_file(user: str, material: str, file: str):
 
 def restore_file(user: str, material: str, file: str, background_tasks):
     call("usp_TepTaiLieu_KhoiPhuc", user, material, file)
-    background_tasks.add_task(index_material, material)
+    queue_index_material(user, material, background_tasks)

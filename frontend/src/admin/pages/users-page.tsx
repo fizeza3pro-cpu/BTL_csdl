@@ -1,8 +1,8 @@
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { api, type AccountUpdate, type Profile } from '../shared/api'
-import { useRemote } from '../shared/remote'
-import { Dialog, ErrorNotice } from '../shared/ui'
+import { api, type AccountUpdate, type Profile } from '../../shared/api'
+import { useRemote } from '../../shared/remote'
+import { Dialog, ErrorNotice } from '../../shared/ui/index'
 
 export type Account = {
   NguoiDungID: string

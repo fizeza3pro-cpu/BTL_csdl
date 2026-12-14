@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 
 from fastapi import HTTPException
 
-from ..config import MAX_BULK_DOWNLOAD_SIZE_BYTES, MAX_BULK_DOWNLOAD_SIZE_MB, MAX_FILES_PER_BULK_DOWNLOAD, PREVIEW
+from ..config import DOCX_MIME, MAX_BULK_DOWNLOAD_SIZE_BYTES, MAX_BULK_DOWNLOAD_SIZE_MB, MAX_FILES_PER_BULK_DOWNLOAD, PREVIEW
 from ..db import call, rows
 from .storage import open_file, storage_file
 
@@ -50,7 +50,8 @@ def student_topics(student: str, course: str, room):
 def student_file(student: str, room: str, file: str, preview: bool):
     procedure = "usp_HocVien_LayTepDeXem" if preview else "usp_HocVien_LayTepDeTai"
     item = rows(procedure, student, room, file)[0]
-    if preview and item["MimeType"] not in PREVIEW:
+    is_docx = item["MimeType"] == DOCX_MIME or str(item.get("TenTepGoc", "")).lower().endswith(".docx")
+    if preview and item["MimeType"] not in PREVIEW and not is_docx:
         raise HTTPException(415, "Định dạng này chưa hỗ trợ xem trực tuyến.")
     return open_file(item, preview)
 

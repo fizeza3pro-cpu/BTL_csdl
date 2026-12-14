@@ -110,6 +110,11 @@ def admin_dashboard(user: Admin):
     return service.admin_dashboard(user)
 
 
+@router.get("/admin/cleanup-history")
+def cleanup_history(user: Admin):
+    return service.cleanup_history(user)
+
+
 @router.get("/admin/accounts")
 def accounts(user: Admin):
     return service.accounts(user)

@@ -6,7 +6,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
 
-from ..config import FILE_ROOT, MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_MB, MAX_FILENAME_CHARS, PREVIEW, UPLOAD_EXTENSIONS
+from ..config import DOCX_MIME, FILE_ROOT, MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_MB, MAX_FILENAME_CHARS, PREVIEW, UPLOAD_EXTENSIONS
 from ..db import call
 
 
@@ -70,11 +70,13 @@ def open_file(item, preview: bool):
     path = storage_file(item["KhoaLuuTru"])
     if path is None:
         raise HTTPException(404, "Tệp này chưa có trong thư mục lưu trữ trên máy.")
-    inline = preview and item["MimeType"] in PREVIEW
+    is_docx = item["MimeType"] == DOCX_MIME or str(item.get("TenTepGoc", "")).lower().endswith(".docx")
+    inline = preview and (item["MimeType"] in PREVIEW or is_docx)
+    media_type = item["MimeType"] if item["MimeType"] in PREVIEW else DOCX_MIME if is_docx else "application/octet-stream"
     return FileResponse(
         path,
         filename=item["TenTepGoc"],
-        media_type=item["MimeType"] if inline else "application/octet-stream",
+        media_type=media_type if inline else "application/octet-stream",
         content_disposition_type="inline" if inline else "attachment",
         headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox; default-src 'none'"},
     )

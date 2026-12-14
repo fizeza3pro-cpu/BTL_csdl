@@ -1,9 +1,9 @@
 import { ChevronRight, FileText, Folder, Plus, Upload, X } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
-import { accepted, api, datetimeInput, errorText, kinds, type Course, type EligibleClass, type Topic } from './api'
-import { useRemote } from './remote'
-import { ErrorNotice } from './ui'
-import { uploadConfig } from './config'
+import { accepted, api, datetimeInput, errorText, kinds, type Course, type EligibleClass, type Topic } from '../api'
+import { useRemote } from '../remote'
+import { ErrorNotice } from '../ui'
+import { uploadConfig } from '../config'
 import './create-material.css'
 
 const extensions = new Set(accepted.split(','))

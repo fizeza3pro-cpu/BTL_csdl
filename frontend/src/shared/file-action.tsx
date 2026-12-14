@@ -40,7 +40,7 @@ export function FileAction({ file, mode, path, busy, run, updated, back }: {
         <div className="row-title"><strong>Bản {version.SoPhienBan}{!version.BiThayTheLuc && version.ConMoDuoc ? ' · Hiện hành' : ''}</strong>
           <small>{version.TenTepGoc} / {dateTime(version.TaoLuc)}</small>
           {version.GhiChuThayDoi ? <p>{version.GhiChuThayDoi}</p> : null}</div>
-        {version.ConMoDuoc ? <VersionLinks id={version.PhienBanTepID} mime={version.MimeType} /> : <span className="muted">Tệp đã được dọn</span>}
+        {version.ConMoDuoc ? <VersionLinks id={version.PhienBanTepID} mime={version.MimeType} filename={version.TenTepGoc} /> : <span className="muted">Tệp đã được dọn</span>}
       </div>)}
       <button className="secondary mt-3" onClick={back}>Quay lại</button>
     </> : <form className="stack" onSubmit={submit}>

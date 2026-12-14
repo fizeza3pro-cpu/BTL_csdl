@@ -3,7 +3,7 @@ from fastapi import BackgroundTasks
 
 from ..db import call, rows
 from .materials import material_detail
-from .rag_ingestion import index_material
+from .rag_ingestion import queue_index_material
 from .storage import save_upload
 
 
@@ -22,7 +22,7 @@ def upload_version(user: str, material: str, file: str, upload, note, background
     try:
         result = rows("usp_TepTaiLieu_ThemPhienBan", user, material, file, stored["storage_key"],
                       stored["filename"], stored["mime"], stored["size"], stored["note"])[0]
-        background_tasks.add_task(index_material, material)
+        queue_index_material(user, material, background_tasks)
         return result
     except HTTPException as error:
         if error.status_code < 500:

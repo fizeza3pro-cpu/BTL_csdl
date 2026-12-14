@@ -7,7 +7,7 @@ from ..config import MAX_FILES_PER_UPLOAD
 from ..db import call, rows
 from ..schemas import MaterialInput, NewMaterial
 from .shares import serialize_shares
-from .rag_ingestion import index_material
+from .rag_ingestion import queue_index_material
 from .storage import storage_file, upload_transaction
 
 
@@ -81,7 +81,7 @@ def create_with_files(user: str, metadata: str, files, background_tasks):
     )
     material = saved[-1][0]
     if uploads:
-        background_tasks.add_task(index_material, material["TaiLieuID"])
+        queue_index_material(user, material["TaiLieuID"], background_tasks)
     return material
 
 
@@ -90,5 +90,5 @@ def upload_material_files(user: str, material: str, files, background_tasks):
         raise HTTPException(422, f"Chọn từ 1 đến {MAX_FILES_PER_UPLOAD} tệp mỗi lần.")
     material_detail(user, material)
     result = upload_transaction(files, "usp_KhoGiangVien_ThemNhieuTep", user, material)
-    background_tasks.add_task(index_material, material)
+    queue_index_material(user, material, background_tasks)
     return result

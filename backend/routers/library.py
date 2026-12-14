@@ -6,9 +6,20 @@ from ..config import MAX_MATERIAL_METADATA_CHARS
 from ..dependencies import User
 from ..schemas import Code, MaterialInput, NewTopic
 from ..services import materials as service
+from ..services.rag_ingestion import dismiss_index_status, index_statuses
 
 
 router = APIRouter(prefix="/api", tags=["library"])
+
+
+@router.get("/rag/indexing")
+def rag_indexing(user: User):
+    return index_statuses(user)
+
+
+@router.delete("/rag/indexing/{material}", status_code=204)
+def dismiss_rag_indexing(material: Code, user: User):
+    dismiss_index_status(user, material)
 
 
 @router.get("/courses")

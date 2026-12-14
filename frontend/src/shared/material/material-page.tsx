@@ -1,11 +1,11 @@
 import { ChevronRight, Download, Ellipsis, Eye, FileImage, FileText, Pencil, Presentation, Share2, Trash2, Upload } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { accepted, api, date, errorText, kinds, type FileItem, type MaterialDetail, type Share, type Topic } from './api'
-import { FileAction, type FileMode } from './file-action'
-import { SharesDialog } from './shares'
-import { Dialog, ErrorNotice, PreviewLink } from './ui'
-import { useRemote } from './remote'
-import { uploadConfig } from './config'
+import { accepted, api, date, errorText, kinds, type FileItem, type MaterialDetail, type Share, type Topic } from '../api'
+import { FileAction, type FileMode } from '../file-action'
+import { SharesDialog } from '../shares'
+import { Dialog, ErrorNotice, PreviewLink } from '../ui'
+import { useRemote } from '../remote'
+import { uploadConfig } from '../config'
 
 const PAGE_SIZE = 6
 type Draft = { topic: string; title: string; kind: number; description: string }
@@ -18,9 +18,13 @@ function FileCard({ file, editable, openAction }: {
   const name = file.TenTepGoc ?? file.TenMucTep
   const type = file.TenTepGoc?.match(/\.([a-z0-9]+)$/i)?.[1]?.toUpperCase() ?? ''
   const isImage = file.MimeType?.startsWith('image/')
+  const isDocx = file.MimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || name.toLowerCase().endsWith('.docx')
   const versionPath = '/api/versions/' + file.PhienBanTepID
   const canOpen = !!file.PhienBanTepID && file.TepCoSan
-  const preview = !!file.MimeType && ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'].includes(file.MimeType)
+  const preview = !!file.MimeType && [
+    'application/pdf', 'image/png', 'image/jpeg', 'image/webp',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ].includes(file.MimeType) || isDocx
   const Icon = isImage ? FileImage : ['PPTX', 'PPT'].includes(type) ? Presentation : FileText
   return <article className="library-file">
     <div className="library-file-main">
@@ -29,7 +33,7 @@ function FileCard({ file, editable, openAction }: {
         {canOpen && isImage && preview && <img src={versionPath + '?preview=true'} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true }} />}
       </span>
       <div className="library-file-info">
-        {canOpen ? preview ? <PreviewLink href={versionPath + '?preview=true'} title={name}>
+        {canOpen ? preview ? <PreviewLink href={versionPath + '?preview=true'} title={name} mimeType={file.MimeType}>
           {name}<Eye size={13} />
         </PreviewLink> : <a href={versionPath} download title={name}>{name}<Download size={13} /></a>
           : <strong title={name}>{name}</strong>}

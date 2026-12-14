@@ -1,12 +1,24 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import ROOT
-from .routers import auth, chat, files, library, management, shares, students, trash
+from .routers import auth, chat, files, library, management, shares, students, trash,test
+from .services.cleanup import start_cleanup_worker, stop_cleanup_worker
 
 
-app = FastAPI(title="Kho tài liệu")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await start_cleanup_worker(app)
+    try:
+        yield
+    finally:
+        await stop_cleanup_worker(app)
+
+
+app = FastAPI(title="Kho tài liệu", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -28,6 +40,8 @@ app.include_router(files.router)
 app.include_router(shares.router)
 app.include_router(trash.router)
 app.include_router(management.router)
+
+app.include_router(test.router)
 
 
 if (ROOT / "frontend/dist/index.html").is_file():

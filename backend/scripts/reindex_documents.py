@@ -17,7 +17,7 @@ def main():
     failures = []
     for document_id in document_ids:
         try:
-            index_material(document_id)
+            index_material(document_id, force=True)
         except Exception:
             failures.append(document_id)
             log.exception("Indexing failed for document %s", document_id)

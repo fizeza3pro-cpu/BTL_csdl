@@ -1,20 +1,22 @@
-import { ArrowLeft, ChevronRight, Download, Eye, FileText, Folder, LayoutDashboard, LogOut, MessageCircle, Search, UserRound } from 'lucide-react'
+﻿import { ArrowLeft, ChevronRight, Download, Eye, FileText, Folder, LogOut, Search, UserRound } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api, dateTime, errorText, kinds, type Profile } from '../shared/api'
 import { useRemote } from '../shared/remote'
-import { Brand, ErrorNotice, PreviewLink } from '../shared/ui'
+import { Brand, ErrorNotice, PreviewLink } from '../shared/ui/index'
 import { downloadConfig } from '../shared/config'
-import '../shared/library.css'
+import '../shared/library/library.css'
 import './student.css'
-import { StudentDashboard, type StudentOverview } from './student-dashboard'
+import { StudentDashboard, type StudentOverview } from './pages/dashboard-page'
 import { ChatWorkspace } from '../shared/student-chat'
+import { StudentNavigation } from './navigation'
+import { FileRow } from './components/file-row'
 
 type Class = {
   LopHPID: string; MaLopHP: string; MaHocPhan: string; TenHocPhan: string
   NamBatDau: number; KySo: number; TrangThai: string; CoTheDuyetHocLieu: boolean
 }
 type Bundle = { TaiLieuID: string; TenBoTaiLieu: string; LoaiTaiLieu: number; SoTep: number }
-type FileEntry = {
+export type FileEntry = {
   TepTaiLieuID: string; TenTepGoc: string; TenMucTep: string; SoPhienBan: number
   MimeType: string; ChoPhepTaiXuong: boolean
 }
@@ -29,61 +31,8 @@ type StudentProfile = Profile & { MaHV: string; TenLopChuyenNganh: string | null
 type Page = 'dashboard' | 'classes' | 'search' | 'chat' | 'profile'
 type Selection = { room: string; material: string }
 const termKey = (room: Class) => room.NamBatDau + '-' + room.KySo
-const termName = (room: Class) => 'Kỳ ' + room.KySo + ' · ' + room.NamBatDau + '–' + (room.NamBatDau + 1)
-const supportedPreview = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp'])
+const termName = (room: Class) => 'Ká»³ ' + room.KySo + ' Â· ' + room.NamBatDau + 'â€“' + (room.NamBatDau + 1)
 const pageSize = 20
-
-function FileRow({ file, room, selected, selectMode, selectionDisabled, onSelect, onLongPress }: {
-  file: FileEntry; room: string; selected: boolean; selectMode: boolean; selectionDisabled: boolean
-  onSelect: (checked: boolean) => void; onLongPress: () => void
-}) {
-  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const longPressFired = useRef(false)
-  const clearPressTimer = () => {
-    if (pressTimer.current) window.clearTimeout(pressTimer.current)
-    pressTimer.current = null
-  }
-  useEffect(() => () => {
-    if (pressTimer.current) window.clearTimeout(pressTimer.current)
-  }, [])
-  const endpoint = '/api/student/classes/' + room + '/files/' + file.TepTaiLieuID
-  const name = file.TenTepGoc || file.TenMucTep
-  const canPreview = supportedPreview.has(file.MimeType)
-  return <li className={'student-row student-file-row' + (selectMode ? ' is-selecting' : '')}
-    onPointerDown={() => {
-      longPressFired.current = false
-      if (!selectMode) pressTimer.current = window.setTimeout(() => {
-        longPressFired.current = true
-        onLongPress()
-      }, 550)
-    }}
-    onPointerUp={clearPressTimer} onPointerCancel={clearPressTimer} onPointerLeave={clearPressTimer}
-    onContextMenu={event => {
-      event.preventDefault(); clearPressTimer()
-      if (!selectMode && !longPressFired.current) {
-        longPressFired.current = true
-        onLongPress()
-      }
-    }}>
-    {selectMode && file.ChoPhepTaiXuong ? <label className="student-file-check">
-      <input type="checkbox" checked={selected} disabled={!selected && selectionDisabled}
-        aria-label={'Chọn ' + name} onChange={event => onSelect(event.target.checked)} />
-    </label> : selectMode ? <span aria-hidden="true" /> : null}
-    <span className="student-file-symbol" aria-hidden="true">
-      <FileText size={19} />
-      {canPreview && file.MimeType.startsWith('image/') &&
-        <img src={endpoint + '/view'} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true }} />}
-    </span>
-    <span><strong>{name}</strong>
-      <small>Bản {file.SoPhienBan} · {file.ChoPhepTaiXuong ? 'Xem và tải' : 'Chỉ xem'}</small>
-      {!canPreview && !file.ChoPhepTaiXuong && <small>Định dạng chưa hỗ trợ xem trực tuyến.</small>}
-    </span>
-    <div className="student-file-actions">
-      {canPreview && <PreviewLink className="small-button" href={endpoint + '/view'} title={name}><Eye size={15} /> Xem</PreviewLink>}
-      {file.ChoPhepTaiXuong && <a className="small-button" href={endpoint + '/download'} download><Download size={15} /> Tải xuống</a>}
-    </div>
-  </li>
-}
 
 export function StudentWorkspace({ profile, exit }: { profile: Profile; exit: () => void }) {
   const [page, setPage] = useState<Page>('dashboard')
@@ -130,7 +79,7 @@ export function StudentWorkspace({ profile, exit }: { profile: Profile; exit: ()
   const courses = [...new Map(allClasses.map(item => [item.MaHocPhan, item])).values()]
   const searchTotal = results.data?.[0]?.TongKetQua ?? 0
   const downloadableFiles = detail.data?.files.filter(file => file.ChoPhepTaiXuong) ?? []
-  const heading = { dashboard: 'Dashboard', classes: 'Lớp của tôi', search: 'Tìm tài liệu', chat: 'Hỏi đáp tài liệu', profile: 'Hồ sơ của tôi' }[page]
+  const heading = { dashboard: 'Dashboard', classes: 'Lá»›p cá»§a tÃ´i', search: 'TÃ¬m tÃ i liá»‡u', chat: 'Há»i Ä‘Ã¡p tÃ i liá»‡u', profile: 'Há»“ sÆ¡ cá»§a tÃ´i' }[page]
   const initials = profile.HoTen.trim().split(/\s+/).slice(-2).map(name => name[0]).join('').toUpperCase()
 
   function navigate(next: Page) { setPage(next); setRoom(''); setSelection(null); setSelectedFiles([]); setSelectionMode(false); setFailure(''); setVisit(value => value + 1) }
@@ -143,7 +92,7 @@ export function StudentWorkspace({ profile, exit }: { profile: Profile; exit: ()
   function back() { restoring.current = true; setSelection(null); setSelectedFiles([]); setSelectionMode(false) }
   function beginFileSelection(file: FileEntry) {
     if (!file.ChoPhepTaiXuong) {
-      window.alert('Tệp này chỉ được phép xem. Giảng viên không cho phép tải xuống.')
+      window.alert('Tá»‡p nÃ y chá»‰ Ä‘Æ°á»£c phÃ©p xem. Giáº£ng viÃªn khÃ´ng cho phÃ©p táº£i xuá»‘ng.')
       return
     }
     setSelectionMode(true)
@@ -210,58 +159,48 @@ export function StudentWorkspace({ profile, exit }: { profile: Profile; exit: ()
   return <div className="library-frame student-frame">
     <div className="library-layout">
       <aside className="library-sidebar">
-        <div className="library-sidebar-brand"><button className="sidebar-brand-button" onClick={() => navigate('dashboard')} aria-label="Về trang chủ"><Brand /></button></div>
-        <nav aria-label="Điều hướng học viên">
-          <button type="button" aria-pressed={page === 'dashboard'} onClick={() => navigate('dashboard')}><LayoutDashboard size={17} /> Dashboard</button>
-          <button type="button" aria-pressed={page === 'classes'} onClick={() => navigate('classes')}><Folder size={17} /> Lớp của tôi</button>
-          <button type="button" aria-pressed={page === 'search'} onClick={() => navigate('search')}><Search size={17} /> Tìm tài liệu</button>
-          <button type="button" aria-pressed={page === 'chat'} onClick={() => navigate('chat')}><MessageCircle size={17} /> Hỏi đáp tài liệu</button>
-        </nav>
-        <div className="sidebar-footer student-sidebar-footer">
-          <button className="student-account-button" title={profile.HoTen} aria-label="Hồ sơ của tôi" aria-pressed={page === 'profile'}
-            onClick={() => navigate('profile')}><span className="avatar">{initials || <UserRound size={18} />}</span><span>{profile.HoTen}</span></button>
-        </div>
+        <StudentNavigation page={page} profile={profile} initials={initials} onNavigate={navigate} />
       </aside>
       <main key={`${page}-${selection?.room ?? ''}-${selection?.material ?? ''}`} className={'library-content library-region page-transition student-content' + (page === 'dashboard' && !selection ? ' student-dashboard-content' : '')}>
         <ErrorNotice message={failure} />
         {selection ? <>
           <button className="student-back breadcrumb-link" onClick={back}><ArrowLeft size={16} /> {activeRoom?.TenHocPhan ?? heading}</button>
           <ErrorNotice message={detail.error} />
-          {detail.loading && <p role="status" className="student-loading">Đang mở tài liệu…</p>}
+          {detail.loading && <p role="status" className="student-loading">Äang má»Ÿ tÃ i liá»‡uâ€¦</p>}
           {detail.data && <>
             <h1>{detail.data.TenBoTaiLieu}</h1>
             <div className="student-material-layout">
               <aside className="student-panel student-material-info">
-                <h2>Thông tin bộ tài liệu</h2>
+                <h2>ThÃ´ng tin bá»™ tÃ i liá»‡u</h2>
                 <dl>
-                  <dt>Mã tài liệu</dt><dd>{detail.data.TaiLieuID}</dd>
-                  <dt>Người tạo</dt><dd>{detail.data.HoTenNguoiTao || 'Chưa có thông tin'}</dd>
-                  <dt>Học phần</dt><dd>{detail.data.TenHocPhan}</dd>
-                  <dt>Chủ đề</dt><dd>{detail.data.TenChuDe || 'Chưa phân chủ đề'}</dd>
-                  <dt>Loại tài liệu</dt><dd>{detail.data.LoaiTaiLieu === 0 ? 'Slide' : kinds[detail.data.LoaiTaiLieu]}</dd>
-                  <dt>Lớp học phần</dt><dd>{detail.data.MaLopHP}</dd>
-                  <dt>Được xem đến</dt><dd>{dateTime(detail.data.HetHanLuc)}</dd>
+                  <dt>MÃ£ tÃ i liá»‡u</dt><dd>{detail.data.TaiLieuID}</dd>
+                  <dt>NgÆ°á»i táº¡o</dt><dd>{detail.data.HoTenNguoiTao || 'ChÆ°a cÃ³ thÃ´ng tin'}</dd>
+                  <dt>Há»c pháº§n</dt><dd>{detail.data.TenHocPhan}</dd>
+                  <dt>Chá»§ Ä‘á»</dt><dd>{detail.data.TenChuDe || 'ChÆ°a phÃ¢n chá»§ Ä‘á»'}</dd>
+                  <dt>Loáº¡i tÃ i liá»‡u</dt><dd>{detail.data.LoaiTaiLieu === 0 ? 'Slide' : kinds[detail.data.LoaiTaiLieu]}</dd>
+                  <dt>Lá»›p há»c pháº§n</dt><dd>{detail.data.MaLopHP}</dd>
+                  <dt>ÄÆ°á»£c xem Ä‘áº¿n</dt><dd>{dateTime(detail.data.HetHanLuc)}</dd>
                 </dl>
-                <div className="student-description"><strong>Mô tả</strong><p>{detail.data.MoTa || 'Chưa có mô tả.'}</p></div>
+                <div className="student-description"><strong>MÃ´ táº£</strong><p>{detail.data.MoTa || 'ChÆ°a cÃ³ mÃ´ táº£.'}</p></div>
               </aside>
               <section className="student-panel student-material-files">
                 <header className="student-files-head">
-                  <div><h2>Tệp trong bộ</h2><span>{detail.data.files.length} tệp</span></div>
+                  <div><h2>Tá»‡p trong bá»™</h2><span>{detail.data.files.length} tá»‡p</span></div>
                   {selectionMode && <div className="student-bulk-actions">
-                    <small>{selectedFiles.length} đã chọn · {downloadableFiles.length} tệp có thể tải</small>
+                    <small>{selectedFiles.length} Ä‘Ã£ chá»n Â· {downloadableFiles.length} tá»‡p cÃ³ thá»ƒ táº£i</small>
                     <button className="primary" type="button" disabled={!selectedFiles.length || downloadingFiles}
                       onClick={() => void downloadSelectedFiles()}>
-                      <Download size={16} /> {downloadingFiles ? 'Đang đóng gói…' : `Tải ZIP (${selectedFiles.length})`}
+                      <Download size={16} /> {downloadingFiles ? 'Äang Ä‘Ã³ng gÃ³iâ€¦' : `Táº£i ZIP (${selectedFiles.length})`}
                     </button>
                     <button className="small-button" type="button" disabled={!selectedFiles.length || downloadingFiles}
                       onClick={downloadSelectedSeparately}>
-                      <Download size={16} /> Tải riêng từng tệp
+                      <Download size={16} /> Táº£i riÃªng tá»«ng tá»‡p
                     </button>
-                    <button className="small-button" type="button" disabled={downloadingFiles} onClick={cancelFileSelection}>Hủy</button>
+                    <button className="small-button" type="button" disabled={downloadingFiles} onClick={cancelFileSelection}>Há»§y</button>
                   </div>}
                 </header>
-                {!detail.data.files.length && <p className="student-loading">Bộ tài liệu chưa có tệp.</p>}
-                {selectionMode && !!detail.data.files.length && <p className="student-selection-hint">Đã bật chọn tệp. Tích chọn tối đa {downloadConfig.maxFilesPerBatch} tệp; chọn ZIP hoặc tải riêng.</p>}
+                {!detail.data.files.length && <p className="student-loading">Bá»™ tÃ i liá»‡u chÆ°a cÃ³ tá»‡p.</p>}
+                {selectionMode && !!detail.data.files.length && <p className="student-selection-hint">ÄÃ£ báº­t chá»n tá»‡p. TÃ­ch chá»n tá»‘i Ä‘a {downloadConfig.maxFilesPerBatch} tá»‡p; chá»n ZIP hoáº·c táº£i riÃªng.</p>}
                 <ul>{detail.data.files.map(file => <FileRow key={file.TepTaiLieuID} file={file} room={selection.room}
                   selected={selectedFiles.includes(file.TepTaiLieuID)}
                   selectMode={selectionMode}
@@ -271,9 +210,9 @@ export function StudentWorkspace({ profile, exit }: { profile: Profile; exit: ()
             </div>
           </>}
         </> : <>
-          {activeRoom && page === 'classes' && <button className="student-back breadcrumb-link" onClick={() => setRoom('')}><ArrowLeft size={16} /> Lớp của tôi</button>}
+          {activeRoom && page === 'classes' && <button className="student-back breadcrumb-link" onClick={() => setRoom('')}><ArrowLeft size={16} /> Lá»›p cá»§a tÃ´i</button>}
           {page !== 'dashboard' && page !== 'chat' && <div className="student-heading"><h1>{page === 'classes' && activeRoom ? activeRoom.TenHocPhan : heading}</h1>
-            {page === 'classes' && !room && terms.length > 0 && <select aria-label="Học kỳ" value={selectedTerm} onChange={event => setTerm(event.target.value)}>
+            {page === 'classes' && !room && terms.length > 0 && <select aria-label="Há»c ká»³" value={selectedTerm} onChange={event => setTerm(event.target.value)}>
               {terms.map(item => <option key={termKey(item)} value={termKey(item)}>{termName(item)}</option>)}
             </select>}
           </div>}
@@ -282,58 +221,58 @@ export function StudentWorkspace({ profile, exit }: { profile: Profile; exit: ()
             openClass={id => { setPage('classes'); setRoom(id); setSelection(null); setFailure(''); setVisit(value => value + 1) }} />}
           {page === 'classes' && <>
             <ErrorNotice message={classes.error || bundles.error} />
-            {classes.loading && <p className="student-loading" role="status">Đang tải lớp học phần…</p>}
-            {!room && classes.data && <section className="student-class-grid" aria-label="Danh sách lớp học phần">
+            {classes.loading && <p className="student-loading" role="status">Äang táº£i lá»›p há»c pháº§nâ€¦</p>}
+            {!room && classes.data && <section className="student-class-grid" aria-label="Danh sÃ¡ch lá»›p há»c pháº§n">
               {allClasses.filter(item => termKey(item) === selectedTerm).map(item => <button type="button"
                 disabled={!item.CoTheDuyetHocLieu} className="student-class" key={item.LopHPID} onClick={() => setRoom(item.LopHPID)}>
-                <Folder size={19} /><span><strong>{item.TenHocPhan}</strong><small>{item.MaLopHP} · {item.TrangThai === 'MO' ? 'Đang học'
-                  : item.TrangThai === 'KET_THUC' ? 'Đã kết thúc' : 'Chưa mở tài liệu'}</small></span><ChevronRight size={16} />
+                <Folder size={19} /><span><strong>{item.TenHocPhan}</strong><small>{item.MaLopHP} Â· {item.TrangThai === 'MO' ? 'Äang há»c'
+                  : item.TrangThai === 'KET_THUC' ? 'ÄÃ£ káº¿t thÃºc' : 'ChÆ°a má»Ÿ tÃ i liá»‡u'}</small></span><ChevronRight size={16} />
               </button>)}
-              {!allClasses.length && <p className="muted">Bạn chưa có lớp học phần.</p>}
+              {!allClasses.length && <p className="muted">Báº¡n chÆ°a cÃ³ lá»›p há»c pháº§n.</p>}
             </section>}
             {room && <section className="student-panel">
-              <h2>Tài liệu được chia sẻ <span>{activeRoom?.MaLopHP}</span></h2>
-              {bundles.loading && !bundles.data && <p className="student-loading" role="status">Đang tải tài liệu…</p>}
-              {bundles.data?.length === 0 && <p className="student-loading">Lớp chưa có bộ tài liệu còn hiệu lực.</p>}
+              <h2>TÃ i liá»‡u Ä‘Æ°á»£c chia sáº» <span>{activeRoom?.MaLopHP}</span></h2>
+              {bundles.loading && !bundles.data && <p className="student-loading" role="status">Äang táº£i tÃ i liá»‡uâ€¦</p>}
+              {bundles.data?.length === 0 && <p className="student-loading">Lá»›p chÆ°a cÃ³ bá»™ tÃ i liá»‡u cÃ²n hiá»‡u lá»±c.</p>}
               {bundles.data?.map(item => <button className="student-row" key={item.TaiLieuID} onClick={() => openMaterial(room, item.TaiLieuID)}>
-                <FileText size={19} /><span><strong>{item.TenBoTaiLieu}</strong><small>{kinds[item.LoaiTaiLieu]} · {item.SoTep} tệp</small></span><ChevronRight size={16} />
+                <FileText size={19} /><span><strong>{item.TenBoTaiLieu}</strong><small>{kinds[item.LoaiTaiLieu]} Â· {item.SoTep} tá»‡p</small></span><ChevronRight size={16} />
               </button>)}
             </section>}
           </>}
           {page === 'search' && <>
             <form className="student-search" onSubmit={event => { event.preventDefault(); search() }}>
-              <label className="search"><Search size={18} /><input type="search" aria-label="Tên bộ hoặc tên tệp"
-                value={query} maxLength={100} onChange={event => setQuery(event.target.value)} placeholder="Tìm tên bộ hoặc tên tệp" /></label>
-              <button className="primary" type="submit">Tìm tài liệu</button>
+              <label className="search"><Search size={18} /><input type="search" aria-label="TÃªn bá»™ hoáº·c tÃªn tá»‡p"
+                value={query} maxLength={100} onChange={event => setQuery(event.target.value)} placeholder="TÃ¬m tÃªn bá»™ hoáº·c tÃªn tá»‡p" /></label>
+              <button className="primary" type="submit">TÃ¬m tÃ i liá»‡u</button>
               <div className="student-filters">
-                <label>Lớp<select value={roomFilter} onChange={event => { setRoomFilter(event.target.value); setTopicFilter('') }}>
-                  <option value="">Tất cả lớp</option>{allClasses.filter(item => !courseFilter || item.MaHocPhan === courseFilter).map(item =>
-                    <option value={item.LopHPID} key={item.LopHPID}>{item.MaLopHP} · {termName(item)}</option>)}
+                <label>Lá»›p<select value={roomFilter} onChange={event => { setRoomFilter(event.target.value); setTopicFilter('') }}>
+                  <option value="">Táº¥t cáº£ lá»›p</option>{allClasses.filter(item => !courseFilter || item.MaHocPhan === courseFilter).map(item =>
+                    <option value={item.LopHPID} key={item.LopHPID}>{item.MaLopHP} Â· {termName(item)}</option>)}
                 </select></label>
-                <label>Học phần<select value={courseFilter} onChange={event => { setCourseFilter(event.target.value); setRoomFilter(''); setTopicFilter('') }}>
-                  <option value="">Tất cả học phần</option>{courses.map(item => <option key={item.MaHocPhan} value={item.MaHocPhan}>{item.TenHocPhan}</option>)}
+                <label>Há»c pháº§n<select value={courseFilter} onChange={event => { setCourseFilter(event.target.value); setRoomFilter(''); setTopicFilter('') }}>
+                  <option value="">Táº¥t cáº£ há»c pháº§n</option>{courses.map(item => <option key={item.MaHocPhan} value={item.MaHocPhan}>{item.TenHocPhan}</option>)}
                 </select></label>
-                {courseFilter && <label>Chủ đề<select value={topicFilter} onChange={event => setTopicFilter(event.target.value)}>
-                  <option value="">Tất cả chủ đề</option>{topics.data?.map(item => <option key={item.MaChuDe} value={item.MaChuDe}>{item.TenChuDe}</option>)}
+                {courseFilter && <label>Chá»§ Ä‘á»<select value={topicFilter} onChange={event => setTopicFilter(event.target.value)}>
+                  <option value="">Táº¥t cáº£ chá»§ Ä‘á»</option>{topics.data?.map(item => <option key={item.MaChuDe} value={item.MaChuDe}>{item.TenChuDe}</option>)}
                 </select></label>}
-                <label>Loại tài liệu<select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}>
-                  <option value="">Tất cả loại</option>{kinds.map((kind, index) => <option key={kind} value={index}>{kind}</option>)}
+                <label>Loáº¡i tÃ i liá»‡u<select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}>
+                  <option value="">Táº¥t cáº£ loáº¡i</option>{kinds.map((kind, index) => <option key={kind} value={index}>{kind}</option>)}
                 </select></label>
               </div>
             </form>
             <ErrorNotice message={results.error || topics.error} />
             {submitted !== null && <section className="student-panel" aria-busy={results.loading}>
-              <h2>Kết quả tìm kiếm <span>{results.data ? searchTotal + ' tệp' : ''}</span></h2>
-              {results.loading && !results.data && <p className="student-loading" role="status">Đang tìm tài liệu…</p>}
-              {results.data?.length === 0 && <p className="student-loading">Chưa có tài liệu khớp với bộ lọc.</p>}
+              <h2>Káº¿t quáº£ tÃ¬m kiáº¿m <span>{results.data ? searchTotal + ' tá»‡p' : ''}</span></h2>
+              {results.loading && !results.data && <p className="student-loading" role="status">Äang tÃ¬m tÃ i liá»‡uâ€¦</p>}
+              {results.data?.length === 0 && <p className="student-loading">ChÆ°a cÃ³ tÃ i liá»‡u khá»›p vá»›i bá»™ lá»c.</p>}
               {results.data?.map(item => <button className="student-row" key={item.TepTaiLieuID}
                 onClick={() => openMaterial(item.LopHPID, item.TaiLieuID)}>
                 <FileText size={19} /><span><strong>{item.TenTepGoc}</strong><small>{item.TenBoTaiLieu}
-                  {' · '}{allClasses.find(room => room.LopHPID === item.LopHPID)?.MaLopHP ?? item.LopHPID}
-                  {item.SoLopDangChiaSe > 1 ? ' · ' + item.SoLopDangChiaSe + ' lớp' : ''}</small></span><ChevronRight size={16} />
+                  {' Â· '}{allClasses.find(room => room.LopHPID === item.LopHPID)?.MaLopHP ?? item.LopHPID}
+                  {item.SoLopDangChiaSe > 1 ? ' Â· ' + item.SoLopDangChiaSe + ' lá»›p' : ''}</small></span><ChevronRight size={16} />
               </button>)}
               {(searchPage > 1 || searchTotal > pageSize) && <div className="student-pagination">
-                <button className="small-button" disabled={searchPage <= 1 || results.loading} onClick={() => setSearchPage(searchPage - 1)}>Trang trước</button>
+                <button className="small-button" disabled={searchPage <= 1 || results.loading} onClick={() => setSearchPage(searchPage - 1)}>Trang trÆ°á»›c</button>
                 <span>Trang {searchPage}</span>
                 <button className="small-button" disabled={searchPage * pageSize >= searchTotal || results.loading} onClick={() => setSearchPage(searchPage + 1)}>Trang sau</button>
               </div>}
@@ -342,16 +281,17 @@ export function StudentWorkspace({ profile, exit }: { profile: Profile; exit: ()
           {page === 'chat' && <ChatWorkspace />}
           {page === 'profile' && <>
             <ErrorNotice message={account.error} />
-            {account.loading && <p className="student-loading" role="status">Đang tải hồ sơ…</p>}
+            {account.loading && <p className="student-loading" role="status">Äang táº£i há»“ sÆ¡â€¦</p>}
             {account.data && <section className="student-panel student-profile">
               <h2><UserRound size={18} /> {account.data.HoTen}</h2>
-              <dl><dt>Mã học viên</dt><dd>{account.data.MaHV}</dd><dt>Tên đăng nhập</dt><dd>{account.data.Username}</dd>
-                <dt>Lớp chuyên ngành</dt><dd>{account.data.TenLopChuyenNganh ?? 'Chưa cập nhật'}</dd></dl>
+              <dl><dt>MÃ£ há»c viÃªn</dt><dd>{account.data.MaHV}</dd><dt>TÃªn Ä‘Äƒng nháº­p</dt><dd>{account.data.Username}</dd>
+                <dt>Lá»›p chuyÃªn ngÃ nh</dt><dd>{account.data.TenLopChuyenNganh ?? 'ChÆ°a cáº­p nháº­t'}</dd></dl>
             </section>}
-            <button className="secondary student-logout" onClick={logout}><LogOut size={17} /> Đăng xuất</button>
+            <button className="secondary student-logout" onClick={logout}><LogOut size={17} /> ÄÄƒng xuáº¥t</button>
           </>}
         </>}
       </main>
     </div>
   </div>
 }
+

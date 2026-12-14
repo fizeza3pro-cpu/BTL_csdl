@@ -1,6 +1,8 @@
 import { CircleAlert, Download, Eye, Folder, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
 export function Brand() {
   return <div className="brand"><span className="brand-icon"><Folder size={20} /></span><span>Kho Tài liệu</span></div>
 }
@@ -9,13 +11,59 @@ export function ErrorNotice({ message }: { message: string }) {
   return message ? <p className="error" role="alert"><CircleAlert size={18} />{message}</p> : null
 }
 
-export function PreviewLink({ href, title, className, children }: {
-  href: string; title: string; className?: string; children: ReactNode
+export function PreviewLink({ href, title, mimeType, className, children }: {
+  href: string; title: string; mimeType?: string | null; className?: string; children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [panelWidth, setPanelWidth] = useState<number | null>(null)
+  const [wordStatus, setWordStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [wordError, setWordError] = useState('')
   const panelRef = useRef<HTMLElement>(null)
+  const wordBodyRef = useRef<HTMLDivElement>(null)
+  const wordStyleRef = useRef<HTMLDivElement>(null)
   const resizeStart = useRef<{ pointerX: number; width: number } | null>(null)
+  const isDocx = mimeType === DOCX_MIME || /\.docx(?:$|[?#])/i.test(title)
+
+  useEffect(() => {
+    if (!open || !isDocx) return
+    const controller = new AbortController()
+    let cancelled = false
+    setWordStatus('loading')
+    setWordError('')
+
+    async function loadWordDocument() {
+      try {
+        const response = await fetch(href, { credentials: 'same-origin', signal: controller.signal })
+        if (!response.ok) {
+          const problem = await response.json().catch(() => null)
+          throw new Error(typeof problem?.detail === 'string' ? problem.detail : 'Không tải được tài liệu Word.')
+        }
+        const data = await response.arrayBuffer()
+        if (cancelled || !wordBodyRef.current || !wordStyleRef.current) return
+        const { renderAsync } = await import('docx-preview')
+        if (cancelled || !wordBodyRef.current || !wordStyleRef.current) return
+        await renderAsync(data, wordBodyRef.current, wordStyleRef.current, {
+          className: 'docx',
+          inWrapper: true,
+          breakPages: true,
+          useBase64URL: true,
+        })
+        if (!cancelled) setWordStatus('ready')
+      } catch (error) {
+        if (cancelled || controller.signal.aborted) return
+        setWordStatus('error')
+        setWordError(error instanceof Error ? error.message : 'Không thể hiển thị tài liệu Word này.')
+      }
+    }
+
+    void loadWordDocument()
+    return () => {
+      cancelled = true
+      controller.abort()
+      wordBodyRef.current?.replaceChildren()
+      wordStyleRef.current?.replaceChildren()
+    }
+  }, [href, isDocx, open])
 
   function resizeBy(delta: number) {
     const width = panelWidth ?? panelRef.current?.getBoundingClientRect().width ?? Math.min(1100, window.innerWidth * .78)
@@ -66,7 +114,12 @@ export function PreviewLink({ href, title, className, children }: {
             <button className="icon-button" type="button" aria-label="Đóng xem trước" onClick={() => setOpen(false)}><X size={20} /></button>
           </div>
         </header>
-        <iframe src={href} title={'Xem trước: ' + title} />
+        {isDocx ? <div className="document-preview-word" aria-busy={wordStatus === 'loading'}>
+          {wordStatus === 'loading' && <p className="document-preview-state" role="status">Đang tải bản xem trước Word…</p>}
+          {wordStatus === 'error' && <p className="document-preview-state document-preview-error" role="alert">{wordError}</p>}
+          <div ref={wordStyleRef} className="document-preview-word-styles" />
+          <div ref={wordBodyRef} className="document-preview-word-body" />
+        </div> : <iframe src={href} title={'Xem trước: ' + title} />}
       </section>
     </div>}
   </>
@@ -90,10 +143,11 @@ export function Dialog({ title, subtitle, className, children, close }: {
   </dialog>
 }
 
-export function VersionLinks({ id, mime }: { id: string; mime: string | null }) {
-  const preview = mime && ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'].includes(mime)
+export function VersionLinks({ id, mime, filename }: { id: string; mime: string | null; filename?: string }) {
+  const isDocx = mime === DOCX_MIME || filename?.toLowerCase().endsWith('.docx')
+  const preview = !!mime && ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', DOCX_MIME].includes(mime) || isDocx
   return <span className="flex flex-wrap gap-2">
-    {preview ? <PreviewLink className="small-button" href={'/api/versions/' + id + '?preview=true'} title="tài liệu"><Eye size={16} /> Xem</PreviewLink> : null}
+    {preview ? <PreviewLink className="small-button" href={'/api/versions/' + id + '?preview=true'} title={filename || 'tài liệu'} mimeType={mime}><Eye size={16} /> Xem</PreviewLink> : null}
     <a className="small-button" href={'/api/versions/' + id} download><Download size={16} /> Tải xuống</a>
   </span>
 }

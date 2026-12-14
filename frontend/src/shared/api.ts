@@ -43,6 +43,10 @@ export type AdminDashboardSummary = {
   TongLopCN: number
   TongBoTaiLieu: number
 }
+export type CleanupHistoryItem = {
+  TaiLieuID: string; TieuDe: string; MaHocPhan: string | null; TenHocPhan: string | null
+  XoaMemLuc: string | null; XoaCungLuc: string; LyDo: string; SoTep: number; SoByte: number
+}
 export type AccountUpdate = {
   name: string
   role: string

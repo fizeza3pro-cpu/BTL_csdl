@@ -35,7 +35,8 @@ UPLOAD_EXTENSIONS = {
     ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".docx", ".doc", ".ppt", ".pptx",
     ".xls", ".xlsx", ".txt", ".csv", ".zip",
 }
-PREVIEW = {"application/pdf", "image/png", "image/jpeg", "image/webp"}
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+PREVIEW = {"application/pdf", "image/png", "image/jpeg", "image/webp", DOCX_MIME}
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 RAG_EMBEDDING_MODEL = os.getenv("RAG_EMBEDDING_MODEL", "gemini-embedding-001")
@@ -50,6 +51,10 @@ RAG_DISTANCE_THRESHOLD = max(0.0, min(float(os.getenv("RAG_DISTANCE_THRESHOLD", 
 RAG_MAX_QUESTION_CHARS = 2000
 RAG_MAX_OUTPUT_TOKENS = 2048
 RAG_API_TIMEOUT_MS = 45_000
+
+# Daily SQL cleanup worker (UTC hour).
+CLEANUP_ENABLED = os.getenv("CLEANUP_ENABLED", "1").strip().lower() not in {"0", "false", "no"}
+CLEANUP_UTC_HOUR = max(0, min(int(os.getenv("CLEANUP_UTC_HOUR", "2")), 23))
 
 
 def session_secret() -> str:

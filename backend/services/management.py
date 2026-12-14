@@ -106,6 +106,10 @@ def admin_dashboard(user: str):
     return summary[0] if summary else {}
 
 
+def cleanup_history(user: str):
+    return rows("usp_DonDep_LichSuDashboard", user, 20)
+
+
 def accounts(user: str):
     account_rows, departments, cohorts = call("usp_KhoQuanTri_TaiKhoan", user)
     return {"accounts": account_rows, "departments": departments, "cohorts": cohorts}

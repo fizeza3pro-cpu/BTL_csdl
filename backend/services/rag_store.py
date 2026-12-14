@@ -34,15 +34,44 @@ def index_sources(document_id: str):
     return rows("usp_RAG_LayNguonIndex", document_id)
 
 
+def indexed_source_versions(document_id: str) -> set[str]:
+    connection = pyodbc.connect(connection_string(), autocommit=True, timeout=15)
+    try:
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT DISTINCT SourceVersionId FROM dbo.DocumentChunks WHERE DocumentId = ?",
+            document_id,
+        )
+        return {str(row[0]) for row in cursor.fetchall()}
+    finally:
+        connection.close()
+
+
 def documents_to_index():
     return [item["TaiLieuID"] for item in rows("usp_RAG_DanhSachCanIndex")]
 
 
-def replace_document_chunks(document_id: str, chunks: list[dict]):
+def sync_document_chunks(document_id: str, chunks: list[dict], current_versions: list[str],
+                         replace_versions: list[str]):
     connection = pyodbc.connect(connection_string(), autocommit=False, timeout=15)
     try:
         cursor = connection.cursor()
-        cursor.execute("DELETE FROM dbo.DocumentChunks WHERE DocumentId = ?", document_id)
+        if current_versions:
+            markers = ", ".join("?" for _ in current_versions)
+            cursor.execute(
+                f"DELETE FROM dbo.DocumentChunks WHERE DocumentId = ? AND SourceVersionId NOT IN ({markers})",
+                (document_id, *current_versions),
+            )
+        else:
+            cursor.execute("DELETE FROM dbo.DocumentChunks WHERE DocumentId = ?", document_id)
+
+        if replace_versions:
+            markers = ", ".join("?" for _ in replace_versions)
+            cursor.execute(
+                f"DELETE FROM dbo.DocumentChunks WHERE DocumentId = ? AND SourceVersionId IN ({markers})",
+                (document_id, *replace_versions),
+            )
+
         for start in range(0, len(chunks), RAG_EMBEDDING_BATCH_SIZE):
             batch = chunks[start:start + RAG_EMBEDDING_BATCH_SIZE]
             params = [(
